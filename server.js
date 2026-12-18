@@ -41,7 +41,9 @@ function readData() {
 function writeData(data) {
   ensureData();
   data.atualizadoEm = new Date().toISOString();
-  fs.writeFileSync(DATA_FILE, JSON.stringify(data, null, 2));
+  const tmp = DATA_FILE + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(data, null, 2));
+  fs.renameSync(tmp, DATA_FILE); // escrita atômica: evita arquivo corrompido se o processo cair
 }
 function n(v, fallback = 0) { const x = Number(v); return Number.isFinite(x) ? x : fallback; }
 
