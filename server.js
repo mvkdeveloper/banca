@@ -1,11 +1,12 @@
 const express = require('express');
 const path = require('path');
 const fs = require('fs');
+const os = require('os');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-const DATA_DIR = process.env.BANCA_DATA_DIR || path.join(__dirname, 'data');
-const DATA_FILE = path.join(DATA_DIR, 'banca.json');
+let DATA_DIR = process.env.BANCA_DATA_DIR || path.join(__dirname, 'data');
+let DATA_FILE = path.join(DATA_DIR, 'banca.json');
 
 app.disable('x-powered-by');
 app.use((_req, res, next) => { res.set({ 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY' }); next(); });
@@ -19,8 +20,15 @@ const defaults = () => ({
 });
 
 function ensureData() {
-  if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
-  if (!fs.existsSync(DATA_FILE)) fs.writeFileSync(DATA_FILE, JSON.stringify(defaults(), null, 2));
+  try {
+    if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
+    if (!fs.existsSync(DATA_FILE)) fs.writeFileSync(DATA_FILE, JSON.stringify(defaults(), null, 2));
+  } catch (e) {
+    // Disco só de leitura (ex.: Vercel): usa a pasta temporária. Os dados lá não são permanentes.
+    DATA_DIR = path.join(os.tmpdir(), 'bancapro'); DATA_FILE = path.join(DATA_DIR, 'banca.json');
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+    if (!fs.existsSync(DATA_FILE)) fs.writeFileSync(DATA_FILE, JSON.stringify(defaults(), null, 2));
+  }
 }
 function readData() {
   ensureData();
@@ -110,4 +118,5 @@ app.get('/health', (_req,res) => res.json({status:'ok',app:'BancaPro'}));
 app.get('*', (_req, res) => res.sendFile(path.join(__dirname, 'index.html')));
 
 ensureData();
-app.listen(PORT,'0.0.0.0',()=>console.log(`BancaPro rodando na porta ${PORT}`));
+if (require.main === module) app.listen(PORT,'0.0.0.0',()=>console.log(`BancaPro rodando na porta ${PORT}`));
+module.exports = app;
