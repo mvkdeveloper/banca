@@ -1,0 +1,23 @@
+{
+  "config": {
+    "bancaInicial": 10,
+    "metaDiaria": 50,
+    "stopLoss": 60,
+    "diaAtual": 3
+  },
+  "dias": {
+    "1": {
+      "fechou": 15,
+      "bancaInicialReal": 10,
+      "lucroReal": 5,
+      "atualizadoEm": "2026-12-19T02:37:26.728Z"
+    },
+    "2": {
+      "fechou": 28.36,
+      "bancaInicialReal": 15,
+      "lucroReal": 13.36,
+      "atualizadoEm": "2026-12-19T02:42:07.439Z"
+    }
+  },
+  "atualizadoEm": null
+}

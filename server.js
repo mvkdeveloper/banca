@@ -27,7 +27,11 @@ function ensureData() {
     // Disco só de leitura (ex.: Vercel): usa a pasta temporária. Os dados lá não são permanentes.
     DATA_DIR = path.join(os.tmpdir(), 'bancapro'); DATA_FILE = path.join(DATA_DIR, 'banca.json');
     fs.mkdirSync(DATA_DIR, { recursive: true });
-    if (!fs.existsSync(DATA_FILE)) fs.writeFileSync(DATA_FILE, JSON.stringify(defaults(), null, 2));
+    if (!fs.existsSync(DATA_FILE)) {
+      let ini = defaults();
+      try { ini = JSON.parse(fs.readFileSync(path.join(__dirname, 'seed.json'), 'utf8')); } catch (_) {}
+      fs.writeFileSync(DATA_FILE, JSON.stringify(ini, null, 2));
+    }
   }
 }
 function readData() {
