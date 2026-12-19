@@ -38,7 +38,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer}
 .between{display:flex;align-items:center;justify-content:space-between;gap:8px}
 
 /* indicadores */
-.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;background:none;border:0;padding:0}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;background:none;border:0;padding:0}
 .stat{background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:14px 12px 10px 14px;min-width:0;border-top:3px solid var(--line2)}
 .stat.g{border-top-color:var(--g)}.stat.y{border-top-color:var(--gold)}
 .stat .l{color:var(--t2);font-size:13px;font-weight:500}
@@ -74,6 +74,11 @@ input::placeholder{color:var(--t3)}
 .legend{display:flex;gap:16px;color:var(--t2);font-size:13px}
 .legend i{display:inline-block;width:18px;border-top:3px solid var(--g);vertical-align:middle;margin-right:6px;border-radius:2px}
 .legend i.d{border-top:2px dashed var(--gold)}
+.seg{display:flex;gap:2px;background:var(--s2);border:1px solid var(--line);border-radius:10px;padding:2px}
+.seg button{height:28px;padding:0 12px;border:0;border-radius:8px;background:none;color:var(--t3);font:600 13px Barlow,sans-serif;transition:color .15s var(--ease),background-color .15s var(--ease)}
+.seg button:hover{color:var(--t2)}
+.seg button[aria-pressed=true]{background:var(--s1);color:var(--t1)}
+.chead{display:flex;align-items:center;gap:16px}
 .chartwrap{flex:1;min-height:0;position:relative;margin-top:12px}
 
 /* calendário */
@@ -141,7 +146,7 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
  .body{display:flex;flex-direction:column;padding:12px;gap:12px}
  .col{display:contents}.col-side{overflow:visible}
  #stats{order:1}#hoje{order:2}#calp{order:3}#grafico-p{order:4;min-height:320px}#tabs{order:5;max-height:600px}
- .stats{grid-template-columns:1fr 1fr}
+ .stats{grid-template-columns:1fr 1fr 1fr}
  .cal{grid-template-columns:repeat(10,1fr)}
 }
 @media(max-width:520px){.top{padding:0 12px}.logo{font-size:24px}.chip{padding:0 12px}.cal{grid-template-columns:repeat(6,1fr)}.cal button{height:44px}.hide-sm{display:none}}
@@ -190,11 +195,10 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
     <div class="stat g"><div class="l">Banca atual</div><div class="v pos" id="sBanca">—</div><div class="s" id="sBancaS"></div></div>
     <div class="stat"><div class="l">Lucro</div><div class="v" id="sLucro">—</div><div class="s" id="sLucroS"></div></div>
     <div class="stat y"><div class="l">Meta no dia 30</div><div class="v low" id="sMeta30">—</div><div class="s">projeção teórica</div></div>
-    <div class="stat"><div class="l">Objetivo</div><div class="v" id="sObj">—</div><div class="s" id="sObjS"></div></div>
    </section>
 
    <section class="panel chartp" id="grafico-p">
-    <div class="between"><h2 class="h">Curva da banca</h2><div class="legend"><span><i class="d"></i>Projeção</span><span><i></i>Real</span></div></div>
+    <div class="between"><h2 class="h">Curva da banca</h2><div class="chead"><div class="legend"><span><i class="d"></i>Meta projetada</span><span><i></i>Real</span></div><div class="seg" role="group" aria-label="Período do gráfico"><button type="button" data-h="7" aria-pressed="true">Próximos dias</button><button type="button" data-h="30" aria-pressed="false">30 dias</button></div></div></div>
     <div class="chartwrap"><canvas id="grafico" role="img" aria-label="Curva da banca: projeção e valores reais por dia"></canvas></div>
    </section>
   </div>
@@ -226,7 +230,6 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
  <div class="between"><h2 class="h" id="dlgT">Configuração</h2><button class="chip" id="dlgX" type="button">Fechar</button></div>
  <div class="grid2">
   <div><label class="lbl" for="iInicial">Banca inicial</label><div class="field"><span>R$</span><input type="number" inputmode="decimal" id="iInicial"></div></div>
-  <div><label class="lbl" for="iObj">Objetivo</label><div class="field"><span>R$</span><input type="number" inputmode="decimal" id="iObj" placeholder="opcional"></div></div>
   <div><label class="lbl" for="iMeta">Meta diária</label><div class="field"><span>%</span><input type="number" inputmode="decimal" id="iMeta"></div></div>
   <div><label class="lbl" for="iStop">Stop loss</label><div class="field"><span>%</span><input type="number" inputmode="decimal" id="iStop"></div></div>
   <div class="wide"><label class="lbl" for="iEntrada">Risco por entrada</label><div class="field"><span>%</span><input type="number" inputmode="decimal" step="0.5" id="iEntrada"></div></div>

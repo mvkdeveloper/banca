@@ -60,13 +60,6 @@
     const l = $('sLucro'); l.textContent = brlCompact(lucro); l.className = 'v ' + (lucro > 0 ? 'pos' : lucro < 0 ? 'neg' : '');
     $('sLucroS').textContent = `${pct(p)} vs banca inicial`;
     $('sMeta30').textContent = brlCompact(rows[29].fim);
-    const obj = ls.get('obj', 0);
-    if (obj > 0) {
-      $('sObj').textContent = brlCompact(obj);
-      if (atual >= obj) $('sObjS').textContent = 'alcançado';
-      else if (m > 0 && atual > 0) { const dd = Math.ceil(Math.log(obj / atual) / Math.log(1 + m)); $('sObjS').textContent = `faltam ${brl(obj - atual)}, cerca de ${dd} ${dd === 1 ? 'dia' : 'dias'} na meta`; }
-      else $('sObjS').textContent = `faltam ${brl(obj - atual)}`;
-    } else { $('sObj').textContent = '—'; $('sObjS').textContent = 'defina em Configurar'; }
   }
 
   function renderHoje(rows, fech) {
@@ -122,37 +115,88 @@
     if (v >= 1e3) return nf(v / 1e3, 0, 1) + ' mil';
     return nf(v, 0, 2);
   };
+  let horizonte = 7;   // quantos dias à frente do último fechamento aparecem no gráfico
+  document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => {
+    horizonte = Number(b.dataset.h);
+    document.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    render();
+  }));
+  // rótulo com o valor do último dia fechado, desenhado ao lado do ponto
+  const rotuloUltimo = {
+    id: 'rotuloUltimo',
+    afterDatasetsDraw(ch) {
+      const info = ch.$info; if (!info || info.ult == null) return;
+      const pt = ch.getDatasetMeta(1).data[info.ult - 1]; if (!pt) return;
+      const { ctx, chartArea: a } = ch, txt = brl(info.valor);
+      ctx.save(); ctx.font = "700 15px 'Barlow Condensed', sans-serif";
+      const w = ctx.measureText(txt).width + 16, h = 24;
+      let x = pt.x - w / 2; x = Math.min(Math.max(x, a.left), a.right - w);
+      const y = Math.max(a.top, pt.y - 14 - h);
+      ctx.fillStyle = info.cor; ctx.beginPath(); ctx.roundRect(x, y, w, h, 8); ctx.fill();
+      ctx.fillStyle = '#04140a'; ctx.textBaseline = 'middle'; ctx.fillText(txt, x + 8, y + h / 2 + 1);
+      ctx.restore();
+    }
+  };
   function renderChart(rows, fech) {
     if (typeof Chart === 'undefined') return;
-    const proj = rows.map(r => +r.fim.toFixed(2)), real = Array(30).fill(null);
-    fech.forEach(f => { real[f.dia - 1] = f.fim; });
-    const log = num('iInicial') > 0 && fech.every(f => f.fim > 0);
-    const acc = cssVar('--g'), gold = cssVar('--gold'), t3 = cssVar('--t3'), line = cssVar('--line');
+    const acc = cssVar('--g'), gold = cssVar('--gold'), neg = cssVar('--neg'), t3 = cssVar('--t3'), line = cssVar('--line');
+    const ult = fech.length ? fech[fech.length - 1] : null, ultDia = ult ? ult.dia : 0;
+    const h = horizonte === 30 ? 30 : Math.min(30, Math.max(6, ultDia + 4));
+    const labels = rows.slice(0, h).map(r => 'D' + r.dia);
+    const real = Array(h).fill(null), cores = Array(h).fill(acc);
+    fech.forEach(f => { if (f.dia <= h) { real[f.dia - 1] = f.fim; cores[f.dia - 1] = f.lucro != null && f.lucro < 0 ? neg : f.naMeta ? acc : gold; } });
+    // meta projetada: sai do último fechamento real e segue só daí para frente
+    const proj = Array(h).fill(null);
+    if (ult) proj[ultDia - 1] = ult.fim;
+    for (let d = ultDia + 1; d <= h; d++) proj[d - 1] = +rows[d - 1].fim.toFixed(2);
+    const valores = real.concat(proj).filter(v => v != null && v > 0);
+    const log = horizonte === 30 && num('iInicial') > 0 && valores.length > 0 && Math.max(...valores) / Math.min(...valores) > 6;
     const ds = [
-      { label: 'Projeção', data: proj, borderColor: gold, borderDash: [5, 4], borderWidth: 2, pointRadius: 0, tension: .3 },
-      { label: 'Real', data: real, borderColor: acc, backgroundColor: acc, borderWidth: 3, pointRadius: 4, pointHoverRadius: 6, spanGaps: true, tension: .2 }
+      { label: 'Meta projetada', data: proj, borderColor: gold, borderDash: [6, 5], borderWidth: 2, pointRadius: 0, pointHoverRadius: 4, pointHoverBackgroundColor: gold, tension: .25, order: 2 },
+      { label: 'Real', data: real, borderColor: acc, borderWidth: 3.5, spanGaps: true, tension: .25, order: 1, fill: 'start',
+        backgroundColor(ctx) {
+          const a = ctx.chart.chartArea; if (!a) return 'transparent';
+          const g = ctx.chart.ctx.createLinearGradient(0, a.top, 0, a.bottom);
+          g.addColorStop(0, 'rgba(25,227,122,.30)'); g.addColorStop(1, 'rgba(25,227,122,0)'); return g;
+        },
+        pointRadius: 6, pointHoverRadius: 8, pointBackgroundColor: cores, pointBorderColor: '#06090b', pointBorderWidth: 3, pointHoverBorderWidth: 3 }
     ];
     const ticks = { color: t3, font: { family: "'Barlow'", size: 13 } };
     const yTicks = { ...ticks, maxTicksLimit: 6, callback(v) {
       if (log) { const e = Math.pow(10, Math.floor(Math.log10(v))), m = Math.round(v / e); if (![1, 2, 5].includes(m)) return ''; }
       return eixo(v);
     } };
+    const cur = ult ? (ult.lucro != null && ult.lucro < 0 ? neg : ult.naMeta ? acc : gold) : acc;
+    const info = { ult: ult && ultDia <= h ? ultDia : null, valor: ult ? ult.fim : 0, cor: cur };
+    const tip = {
+      backgroundColor: '#0b1210', borderColor: 'rgba(255,255,255,.18)', borderWidth: 1, padding: 12, cornerRadius: 10, displayColors: false,
+      titleFont: { family: "'Barlow Condensed'", size: 16, weight: '700' }, bodyFont: { family: "'Barlow'", size: 14 }, titleColor: '#f2f6f4', bodyColor: '#a9b5b0',
+      callbacks: {
+        title: items => 'Dia ' + (items[0].dataIndex + 1),
+        label(c) {
+          if (c.raw == null) return null;
+          if (c.datasetIndex === 1) { const f = fech.find(x => x.dia === c.dataIndex + 1); return `Fechou em ${brl(c.raw)}` + (f && f.pct != null ? ` (${pct(f.pct)})` : ''); }
+          return c.dataIndex + 1 === ultDia ? null : `Meta: ${brl(c.raw)}`;
+        }
+      }
+    };
     if (!chart) {
       chart = new Chart($('grafico'), {
-        type: 'line', data: { labels: rows.map(r => 'D' + r.dia), datasets: ds },
+        type: 'line', data: { labels, datasets: ds }, plugins: [rotuloUltimo],
         options: {
-          responsive: true, maintainAspectRatio: false, animation: { duration: 200 },
+          responsive: true, maintainAspectRatio: false, animation: { duration: 250 }, layout: { padding: { top: 28, right: 12 } },
           interaction: { mode: 'index', intersect: false },
-          plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => c.raw == null ? null : `${c.dataset.label}: ${brl(c.raw)}` } } },
-          scales: { x: { ticks: { ...ticks, maxTicksLimit: 10 }, grid: { display: false }, border: { color: line } }, y: { type: log ? 'logarithmic' : 'linear', ticks: yTicks, grid: { color: line }, border: { display: false } } }
+          plugins: { legend: { display: false }, tooltip: tip },
+          scales: { x: { ticks: { ...ticks, maxTicksLimit: 12 }, grid: { display: false }, border: { color: line } }, y: { type: log ? 'logarithmic' : 'linear', ticks: yTicks, grid: { color: line }, border: { display: false }, grace: '8%' } }
         }
       });
     } else {
-      chart.data.datasets = ds;
+      chart.data.labels = labels; chart.data.datasets = ds; chart.options.plugins.tooltip = tip;
       const y = chart.options.scales.y; y.type = log ? 'logarithmic' : 'linear'; y.ticks = yTicks; y.grid.color = line;
       chart.options.scales.x.ticks.color = t3; chart.options.scales.x.border.color = line;
-      chart.update('none');
     }
+    chart.$info = info;
+    chart.update('none');
   }
 
   function renderPerf(fech) {
@@ -249,7 +293,7 @@
   }
   async function zerar() {
     if (!confirm('Apagar TODOS os fechamentos e voltar a configuração ao padrão? Isso não pode ser desfeito.')) return;
-    try { const out = await api('DELETE', '/api/banca'); S = out.data; ['obj', 'entrada'].forEach(k => localStorage.removeItem('bp_' + k)); preencher(); render(); toast('Dados zerados.'); }
+    try { const out = await api('DELETE', '/api/banca'); S = out.data; ['entrada'].forEach(k => localStorage.removeItem('bp_' + k)); preencher(); render(); toast('Dados zerados.'); }
     catch { toast('Não foi possível zerar.'); }
   }
   function aba(nome) {
@@ -260,12 +304,11 @@
   function preencher() {
     const c = S.config;
     $('iInicial').value = c.bancaInicial; $('iMeta').value = c.metaDiaria; $('iStop').value = c.stopLoss;
-    $('iObj').value = ls.get('obj', 0) || ''; $('iEntrada').value = ls.get('entrada', 10);
+    $('iEntrada').value = ls.get('entrada', 10);
   }
 
   /* ---------- eventos ---------- */
   ['iInicial', 'iMeta', 'iStop'].forEach(id => $(id).addEventListener('input', () => { render(); saveConfig(); }));
-  $('iObj').addEventListener('input', () => { ls.set('obj', num('iObj')); render(); });
   $('iEntrada').addEventListener('input', () => { ls.set('entrada', num('iEntrada')); render(); });
   $('btnFechar').addEventListener('click', fechar);
   $('iFechou').addEventListener('keydown', e => { if (e.key === 'Enter') fechar(); });
