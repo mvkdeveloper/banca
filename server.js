@@ -116,8 +116,10 @@ app.post('/api/fechamentos', (req, res) => {
 app.delete('/api/banca', (_req, res) => { const data = defaults(); writeData(data); res.json({ ok:true, data }); });
 
 // Serve só os arquivos públicos. Antes, a pasta inteira (server.js, data/banca.json) ficava exposta.
-const publico = ['app.js', 'manifest.webmanifest', 'icon.svg'];
-publico.forEach(f => app.get('/' + f, (_req, res) => res.sendFile(path.join(__dirname, f))));
+// Caminhos escritos por extenso de propósito: a Vercel só empacota arquivos que aparecem literalmente no código.
+app.get('/app.js', (_req, res) => res.sendFile(path.join(__dirname, 'app.js')));
+app.get('/manifest.webmanifest', (_req, res) => res.sendFile(path.join(__dirname, 'manifest.webmanifest')));
+app.get('/icon.svg', (_req, res) => res.sendFile(path.join(__dirname, 'icon.svg')));
 app.get('/health', (_req,res) => res.json({status:'ok',app:'BancaPro'}));
 app.get('*', (_req, res) => res.sendFile(path.join(__dirname, 'index.html')));
 
