@@ -3,3 +3,6 @@ node_modules/
 .deps_cache
 .env
 npm-debug.log*
+
+data/banca.json
+data/*.tmp

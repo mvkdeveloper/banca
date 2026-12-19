@@ -1,19 +1,239 @@
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-BR" data-theme="dark">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#060608">
 <title>BancaPro · Gerenciamento de banca</title>
-<meta name="description" content="Painel para planejar e acompanhar a evolução da sua banca em 30 dias, com meta diária, stop loss e fechamento real de cada dia.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%2300e87a%27/%3E%3Cpath d=%27M7 22l6-7 4 4 8-10%27 stroke=%27%2304150d%27 stroke-width=%273%27 fill=%27none%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E">
+<meta name="description" content="Planeje e acompanhe a evolução da sua banca em 30 dias, com meta diária, stop loss e o fechamento real de cada dia.">
+<meta name="theme-color" content="#06090b">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js" defer></script>
-<script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
+<script src="/app.js" defer></script>
 <style>
-:root{--bg:#060608;--surface:#0d0d10;--surface2:#111115;--surface3:#16161b;--border:#1e1e26;--border2:#292934;--text:#eeeef2;--muted:#6b6b80;--muted2:#9090a8;--green:#00e87a;--green-dim:rgba(0,232,122,.12);--green-glow:rgba(0,232,122,.3);--red:#ff4757;--red-dim:rgba(255,71,87,.12);--amber:#ffa94d;--radius:14px}*{margin:0;padding:0;box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;min-height:100vh;overflow-x:hidden}body:before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(0,232,122,.02) 1px,transparent 1px),linear-gradient(90deg,rgba(0,232,122,.02) 1px,transparent 1px);background-size:60px 60px;pointer-events:none}.wrapper{position:relative;z-index:1;max-width:1360px;margin:auto;padding:40px 30px;padding-bottom:max(30px,env(safe-area-inset-bottom))}header{display:flex;align-items:center;justify-content:space-between;margin-bottom:36px;padding-bottom:24px;border-bottom:1px solid var(--border)}.logo{display:flex;align-items:center;gap:14px}.logo-icon{width:44px;height:44px;background:linear-gradient(135deg,var(--green),#00b856);border-radius:12px;display:grid;place-items:center;color:#04150d;box-shadow:0 0 20px var(--green-glow)}.icon{width:20px;height:20px;stroke-width:2}.logo-text{font-size:20px;font-weight:800}.logo-text span{color:var(--green)}.logo-sub{font:11px 'JetBrains Mono';color:var(--muted);margin-top:2px}.header-badge{display:flex;align-items:center;gap:7px;background:var(--green-dim);border:1px solid rgba(0,232,122,.25);color:var(--green);font:600 11px 'JetBrains Mono';padding:6px 11px;border-radius:20px;letter-spacing:1px}.live-dot{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green)}.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px}.metric-card,.card,.form-card,.chart-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius)}.metric-card{padding:20px 22px;position:relative;overflow:hidden}.metric-icon{position:absolute;right:16px;top:16px;width:34px;height:34px;border-radius:9px;background:var(--surface2);display:grid;place-items:center;color:var(--muted2)}.metric-icon .icon{width:17px;height:17px}.metric-label,.input-label{font:600 10px 'JetBrains Mono';color:var(--muted);letter-spacing:1.3px;text-transform:uppercase}.metric-label{margin-bottom:10px}.metric-value{font:800 25px 'JetBrains Mono';letter-spacing:-1px;padding-right:32px}.metric-sub{font:11px 'JetBrains Mono';color:var(--muted);margin-top:5px}.main-grid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:20px;align-items:start}.card,.form-card,.chart-card{padding:22px}.card-title{font-size:13px;font-weight:700;color:var(--muted2);text-transform:uppercase;letter-spacing:1.3px;margin-bottom:18px;display:flex;align-items:center;gap:9px}.card-title .icon{width:16px;height:16px;color:var(--green)}.table-wrap{overflow:auto;max-height:520px;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:var(--border2) transparent}table{width:100%;border-collapse:collapse;font-family:'JetBrains Mono';min-width:760px}thead{position:sticky;top:0;z-index:2}th{background:var(--surface);text-align:left;font-size:10px;color:var(--muted);letter-spacing:1px;padding:10px 14px;border-bottom:1px solid var(--border);white-space:nowrap}td{padding:11px 14px;font-size:13px;color:var(--muted2);border-bottom:1px solid var(--border);white-space:nowrap}tr.current-day td{background:rgba(0,232,122,.07);color:var(--text)}.pill{display:inline-flex;padding:3px 8px;border-radius:6px;font-size:12px;font-weight:600}.pill-green{background:var(--green-dim);color:var(--green)}.pill-red{background:var(--red-dim);color:var(--red)}.sidebar{display:flex;flex-direction:column;gap:16px}.input-group{margin-bottom:14px}.input-label{display:block;margin-bottom:7px}.input-row{position:relative}.input-prefix{position:absolute;left:12px;top:50%;transform:translateY(-50%);font:12px 'JetBrains Mono';color:var(--muted);pointer-events:none}input{width:100%;background:var(--surface2);border:1px solid var(--border2);color:var(--text);padding:12px 14px 12px 34px;border-radius:10px;font:600 16px 'JetBrains Mono';outline:none;min-height:46px}input:focus{border-color:rgba(0,232,122,.5);box-shadow:0 0 0 3px rgba(0,232,122,.07)}.btn{width:100%;min-height:48px;padding:13px;border:0;border-radius:10px;background:linear-gradient(135deg,var(--green),#00c46a);color:#00180c;font-size:14px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}.btn .icon{width:18px;height:18px}input:focus-visible,.btn:focus-visible{outline:2px solid var(--green);outline-offset:2px}.btn:hover{filter:brightness(1.08)}.btn:active{transform:translateY(1px)}.pill-amber{background:rgba(255,169,77,.12);color:var(--amber)}.real-note{font:11px "JetBrains Mono";color:var(--muted);margin-top:10px;line-height:1.5}@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}.divider{height:1px;background:var(--border);margin:16px 0}.progress-wrap{margin-top:18px}.progress-header{display:flex;justify-content:space-between;margin-bottom:8px}.progress-label,.progress-pct{font:11px 'JetBrains Mono'}.progress-label{color:var(--muted)}.progress-pct{color:var(--green);font-weight:700}.progress-track{height:7px;background:var(--surface3);border-radius:20px;overflow:hidden}.progress-bar{height:100%;background:linear-gradient(90deg,var(--green),#00c46a);width:0;transition:width .5s}.chart-wrap{height:190px}.day-badge{display:inline-grid;place-items:center;width:26px;height:26px;background:var(--green-dim);border:1px solid rgba(0,232,122,.25);color:var(--green);border-radius:7px;font-size:11px;font-weight:700}@media(max-width:1100px){.main-grid{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,1fr)}.sidebar{display:grid;grid-template-columns:1fr 1fr}.chart-wrap{height:280px}}@media(max-width:600px){body:before{background-size:40px 40px}.wrapper{padding:18px 12px;padding-top:max(18px,env(safe-area-inset-top));padding-bottom:max(20px,env(safe-area-inset-bottom))}header{margin-bottom:16px;padding-bottom:16px}.logo{gap:10px}.logo-icon{width:40px;height:40px}.logo-text{font-size:18px}.logo-sub{font-size:9px}.header-badge{font-size:9px;padding:5px 8px}.metrics{grid-template-columns:1fr 1fr;gap:9px;margin-bottom:12px}.metric-card{padding:14px 12px;min-height:112px}.metric-label{font-size:9px;letter-spacing:.8px;padding-right:25px}.metric-value{font-size:17px;padding-right:0;letter-spacing:-.7px;overflow-wrap:anywhere}.metric-sub{font-size:9px;line-height:1.35}.metric-icon{right:10px;top:10px;width:27px;height:27px}.metric-icon .icon{width:14px;height:14px}.main-grid{gap:12px}.card,.form-card,.chart-card{padding:14px;border-radius:12px}.card-title{font-size:11px;margin-bottom:13px}.sidebar{display:flex}.table-wrap{margin:0 -14px;padding:0 14px;max-height:430px}table{min-width:690px}th,td{padding:10px 9px;font-size:11px}th{font-size:9px}.pill{font-size:10px;padding:3px 6px}.chart-wrap{height:210px}.input-group{margin-bottom:11px}.input-label{font-size:9px}.btn{min-height:50px}.day-badge{width:24px;height:24px}}@media(max-width:370px){.metrics{grid-template-columns:1fr}.metric-card{min-height:auto}.metric-value{font-size:20px}}
-</style></head><body><div class="wrapper"><header><div class="logo"><div class="logo-icon"><i data-lucide="chart-no-axes-combined" class="icon"></i></div><div><div class="logo-text">Banca<span>Pro</span></div><div class="logo-sub">Gerenciamento de banca</div></div></div><div class="header-badge"><span class="live-dot"></span>AO nao vivo</div></header><div class="metrics"><div class="metric-card"><div class="metric-icon"><i data-lucide="wallet-cards" class="icon"></i></div><div class="metric-label">Banca Atual</div><div class="metric-value" id="mBanca" aria-live="polite">R$0</div><div class="metric-sub" id="mBancaSub"></div></div><div class="metric-card"><div class="metric-icon"><i data-lucide="trending-up" class="icon"></i></div><div class="metric-label">Lucro Total</div><div class="metric-value" id="mLucro" style="color:var(--green)">R$0</div><div class="metric-sub" id="mLucroSub"></div></div><div class="metric-card"><div class="metric-icon"><i data-lucide="percent" class="icon"></i></div><div class="metric-label">ROI</div><div class="metric-value" id="mRoi">0%</div><div class="metric-sub">retorno sobre inicial</div></div><div class="metric-card"><div class="metric-icon"><i data-lucide="target" class="icon"></i></div><div class="metric-label">Meta dia 30</div><div class="metric-value" id="mMeta30" style="color:var(--amber)">R$0</div><div class="metric-sub">projeção final</div></div></div><div class="main-grid"><div class="card"><div class="card-title"><i data-lucide="table-2" class="icon"></i>Projeção 30 dias</div><div class="table-wrap"><table><thead><tr><th>Dia</th><th>Banca Inicial</th><th>Meta</th><th>Lucro</th><th>Banca Final</th><th>Stop Loss</th><th>× Inicial</th></tr></thead><tbody id="tbody"></tbody></table></div></div><div class="sidebar"><div class="form-card"><div class="card-title"><i data-lucide="sliders-horizontal" class="icon"></i>Configurar</div><div class="input-group"><label class="input-label" for="iInicial">Banca Inicial</label><div class="input-row"><span class="input-prefix">R$</span><input type="number" inputmode="decimal" id="iInicial" value="50"></div></div><div class="input-group"><label class="input-label" for="iMeta">Meta Diária</label><div class="input-row"><span class="input-prefix">%</span><input type="number" inputmode="decimal" id="iMeta" value="50"></div></div><div class="input-group"><label class="input-label" for="iStop">Stop Loss</label><div class="input-row"><span class="input-prefix">%</span><input type="number" inputmode="decimal" id="iStop" value="60"></div></div><div class="input-group"><label class="input-label" for="iDia">Dia Atual</label><div class="input-row"><span class="input-prefix">#</span><input type="number" inputmode="numeric" id="iDia" value="1" min="1" max="30"></div></div><div class="divider"></div><button class="btn" onclick="calcular()"><i data-lucide="calculator" class="icon"></i>Calcular Projeção</button><div class="progress-wrap"><div class="progress-header"><span class="progress-label">PROGRESSO</span><span class="progress-pct" id="pct">0%</span></div><div class="progress-track"><div class="progress-bar" id="progressBar"></div></div></div></div><div class="chart-card"><div class="card-title"><i data-lucide="line-chart" class="icon"></i>Curva da Banca</div><div class="chart-wrap"><canvas id="grafico" role="img" aria-label="Curva projetada da banca em 30 dias"></canvas></div></div></div></div></div><script>
-let chartInstance=null;const fmt=v=>'R$'+Number(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});function calcular(){const inicial=Math.max(0,Number(document.getElementById('iInicial').value)||0),metaPct=(Number(document.getElementById('iMeta').value)||0)/100,stopPct=(Number(document.getElementById('iStop').value)||0)/100,diaAtual=Math.min(30,Math.max(1,parseInt(document.getElementById('iDia').value)||1));let banca=inicial;const rows=[];for(let d=1;d<=30;d++){const lucro=banca*metaPct,final=banca+lucro,stop=banca*stopPct;rows.push({dia:d,inicial:banca,lucro,final,stop,mult:inicial?final/inicial:0});banca=final}const tbody=document.getElementById('tbody');tbody.innerHTML=rows.map(r=>`<tr class="${r.dia===diaAtual?'current-day':''}"><td>${r.dia===diaAtual?`<span class="day-badge">${r.dia}</span>`:r.dia}</td><td>${fmt(r.inicial)}</td><td><span class="pill pill-green">+${(metaPct*100).toFixed(0)}%</span></td><td><span class="pill pill-green">+${fmt(r.lucro)}</span></td><td style="color:var(--text);font-weight:700">${fmt(r.final)}</td><td><span class="pill pill-red">-${fmt(r.stop)}</span></td><td style="color:var(--amber)">${r.mult.toFixed(1)}×</td></tr>`).join('');const current=rows[diaAtual-1],final30=rows[29],lucroAcum=current.final-inicial,roi=inicial?lucroAcum/inicial*100:0;document.getElementById('mBanca').textContent=fmt(current.final);document.getElementById('mBancaSub').textContent=`dia ${diaAtual} de 30`;document.getElementById('mLucro').textContent=fmt(lucroAcum);document.getElementById('mLucroSub').textContent=`${roi>=0?'+':''}${roi.toFixed(1)}% desde o início`;const roiEl=document.getElementById('mRoi');roiEl.textContent=roi.toFixed(1)+'%';roiEl.style.color=roi>=0?'var(--green)':'var(--red)';document.getElementById('mMeta30').textContent=fmt(final30.final);const pct=Math.round(diaAtual/30*100);document.getElementById('pct').textContent=pct+'%';document.getElementById('progressBar').style.width=pct+'%';if(chartInstance)chartInstance.destroy();const ctx=document.getElementById('grafico').getContext('2d'),gradient=ctx.createLinearGradient(0,0,0,220);gradient.addColorStop(0,'rgba(0,232,122,.25)');gradient.addColorStop(1,'rgba(0,232,122,0)');chartInstance=new Chart(ctx,{type:'line',data:{labels:rows.map(r=>'D'+r.dia),datasets:[{data:rows.map(r=>Number(r.final.toFixed(2))),borderColor:'#00e87a',backgroundColor:gradient,borderWidth:2,pointRadius:rows.map((_,i)=>i===diaAtual-1?5:0),pointBackgroundColor:'#00e87a',fill:true,tension:.4}]},options:{responsive:true,maintainAspectRatio:false,interaction:{intersect:false,mode:'index'},plugins:{legend:{display:false},tooltip:{callbacks:{label:item=>fmt(item.raw)}}},scales:{x:{ticks:{color:'#6b6b80',maxTicksLimit:innerWidth<600?6:10},grid:{color:'rgba(255,255,255,.03)'}},y:{ticks:{color:'#6b6b80',maxTicksLimit:5,callback:v=>'R$'+Number(v).toLocaleString('pt-BR')},grid:{color:'rgba(255,255,255,.04)'}}}}})}window.addEventListener('DOMContentLoaded',()=>{if(window.lucide)lucide.createIcons();calcular();['iInicial','iMeta','iStop','iDia'].forEach(id=>document.getElementById(id).addEventListener('input',calcular))});
-</script></body></html>
+:root{--bg:#06090b;--s1:#0d1317;--s2:#151e24;--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.18);--t1:#f2f6f4;--t2:#a9b5b0;--t3:#70807a;--g:#19e37a;--gd:rgba(25,227,122,.14);--gold:#ffc547;--gold-d:rgba(255,197,71,.14);--neg:#ff5468;--neg-d:rgba(255,84,104,.14);--on-g:#04140a;--ease:cubic-bezier(.2,.7,.2,1)}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:var(--bg) radial-gradient(900px 420px at 50% -180px,var(--gd),transparent) no-repeat;color:var(--t1);font:400 15px/1.45 'Barlow',system-ui,sans-serif;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;font-variant-numeric:tabular-nums}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+.cond,.big,.stat .v,.kv dd,.logo,.h,th{font-family:'Barlow Condensed','Barlow',sans-serif}
+
+.app{display:grid;grid-template-rows:56px minmax(0,1fr);height:100vh;height:100dvh}
+.top{display:flex;align-items:center;justify-content:space-between;padding:0 24px;border-bottom:1px solid var(--line)}
+.logo{font-size:28px;font-weight:700;letter-spacing:.5px;text-transform:uppercase}
+.logo span{color:var(--g)}
+.actions{display:flex;gap:8px;align-items:center}
+.chip{height:36px;padding:0 16px;border-radius:10px;background:var(--s2);border:1px solid var(--line);color:var(--t1);font-weight:500;transition:border-color .15s var(--ease),background-color .15s var(--ease)}
+.chip:hover{border-color:var(--g)}
+.chip.on{background:var(--g);color:var(--on-g);border-color:var(--g);font-weight:600}
+.body{display:grid;grid-template-columns:300px minmax(0,1fr) clamp(400px,32vw,460px);gap:16px;padding:16px 24px 20px;min-height:0}
+.col{display:flex;flex-direction:column;gap:16px;min-height:0;min-width:0}
+.col-side{overflow-y:auto;scrollbar-width:none}
+
+.panel{background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:20px}
+.h{font-size:20px;font-weight:600;letter-spacing:.3px;text-transform:uppercase}
+.between{display:flex;align-items:center;justify-content:space-between;gap:8px}
+
+/* indicadores */
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;background:none;border:0;padding:0}
+.stat{background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:14px 12px 10px 14px;min-width:0;border-top:3px solid var(--line2)}
+.stat.g{border-top-color:var(--g)}.stat.y{border-top-color:var(--gold)}
+.stat .l{color:var(--t2);font-size:13px;font-weight:500}
+.stat .v{font-size:27px;font-weight:700;line-height:34px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stat .s{color:var(--t3);font-size:13px;line-height:16px;height:32px;overflow:hidden}
+.pos{color:var(--g)}.neg{color:var(--neg)}.low{color:var(--gold)}
+
+/* hoje */
+.hoje{border-top:3px solid var(--g)}
+.hoje .h{font-size:26px;line-height:30px}
+.steps{display:flex;gap:6px}
+.steps button{width:36px;height:36px;border:1px solid var(--line2);background:var(--s2);border-radius:10px;font-size:20px;line-height:1;transition:border-color .15s var(--ease)}
+.steps button:hover{border-color:var(--g)}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px;margin:16px 0 8px}
+.kv dt{color:var(--t3);font-size:13px}
+.kv dd{margin:0;font-size:23px;font-weight:700;line-height:28px}
+.kv .m dd{color:var(--g)}.kv .st dd{color:var(--neg)}
+.note{color:var(--t2);font-size:13px;line-height:18px;min-height:18px;margin-bottom:12px}
+.lbl{display:block;color:var(--t2);font-size:13px;font-weight:500;margin-bottom:6px}
+.field{position:relative}
+.field span{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--t3);font-weight:600;pointer-events:none}
+input{width:100%;height:48px;background:var(--s2);border:1px solid var(--line);border-radius:12px;padding:0 12px 0 38px;font-size:20px;font-weight:500;outline:none;transition:border-color .15s var(--ease)}
+input:hover{border-color:var(--line2)}
+input:focus-visible{border-color:var(--g);box-shadow:0 0 0 3px var(--gd)}
+input::placeholder{color:var(--t3)}
+.formrow{display:grid;grid-template-columns:1fr auto;gap:8px}
+.btn{height:48px;padding:0 20px;border:0;border-radius:12px;background:var(--g);color:var(--on-g);font-size:17px;font-weight:600;transition:filter .15s var(--ease),transform .1s var(--ease)}
+.btn:hover{filter:brightness(1.1)}.btn:active{transform:scale(.98)}
+:focus-visible{outline:2px solid var(--g);outline-offset:2px}input:focus-visible{outline:none}
+
+/* gráfico */
+.col-main .chartp{flex:1;min-height:0;display:flex;flex-direction:column}
+.legend{display:flex;gap:16px;color:var(--t2);font-size:13px}
+.legend i{display:inline-block;width:18px;border-top:3px solid var(--g);vertical-align:middle;margin-right:6px;border-radius:2px}
+.legend i.d{border-top:2px dashed var(--gold)}
+.chartwrap{flex:1;min-height:0;position:relative;margin-top:12px}
+
+/* calendário */
+.dots{display:flex;gap:8px;color:var(--t3);font-size:12px;white-space:nowrap}.dots span{white-space:nowrap}
+.dots b{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px}
+.cal{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:12px}
+.cal button{height:36px;border:1px solid var(--line);border-radius:10px;background:var(--s2);color:var(--t2);font-size:16px;font-weight:600;transition:border-color .15s var(--ease)}
+.cal button:hover{border-color:var(--line2)}
+.cal .hit{background:var(--g);color:var(--on-g);border-color:var(--g)}
+.cal .lowc{background:var(--gold);color:#1a1200;border-color:var(--gold)}
+.cal .loss{background:var(--neg);color:#fff;border-color:var(--neg)}
+.cal .sel{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--t1)}
+
+/* abas e tabela */
+.col-right .panel{flex:1;min-height:0;display:flex;flex-direction:column;padding:0;overflow:hidden}
+.tabbar{display:flex;gap:4px;padding:12px 12px 0;border-bottom:1px solid var(--line)}
+.tabbar button{background:none;border:0;border-bottom:3px solid transparent;color:var(--t3);height:44px;padding:0 12px;margin-bottom:-1px;font:600 19px 'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.3px;transition:color .15s var(--ease)}
+.tabbar button:hover{color:var(--t2)}
+.tabbar button[aria-selected=true]{color:var(--t1);border-bottom-color:var(--g)}
+.pane{flex:1;min-height:0;overflow:auto;scrollbar-width:thin}
+.pane[hidden]{display:none}
+table{width:100%;border-collapse:collapse}
+th{position:sticky;top:0;background:var(--s1);text-align:right;font-size:15px;font-weight:600;color:var(--t3);text-transform:uppercase;padding:10px 6px;border-bottom:1px solid var(--line2);white-space:nowrap;letter-spacing:.3px}
+td{text-align:right;padding:0 6px;height:38px;font-size:14px;color:var(--t2);border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left;width:44px;color:var(--t3);font-weight:600}
+tbody tr{cursor:pointer;transition:background-color .15s var(--ease)}
+tbody tr:hover{background:var(--s2)}
+tbody tr.cur{background:var(--gd);box-shadow:inset 3px 0 0 var(--g)}
+tbody tr.cur td:first-child{color:var(--g)}
+td.fim{color:var(--t1);font-weight:600}
+td .pos,td .neg,td .low{font-weight:600}
+.undo{background:none;border:0;color:var(--t3);padding:2px 6px;margin-left:2px;border-radius:6px;font-size:16px}
+.undo:hover{color:var(--neg);background:var(--s2)}
+.tnote{padding:12px 16px 4px;color:var(--t3);font-size:13px}
+
+.perf{padding:20px}
+.rows{margin:0 0 24px}
+.rows div{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);color:var(--t2)}
+.rows b{font:700 20px 'Barlow Condensed',sans-serif;color:var(--t1)}
+.bars{position:relative;height:120px;display:grid;grid-template-columns:repeat(30,1fr);gap:2px;margin-top:12px}
+.bars:before{content:'';position:absolute;left:0;right:0;top:50%;border-top:1px solid var(--line2)}
+.bar{position:relative}
+.bar i{position:absolute;left:0;right:0;border-radius:2px}
+.bar i.p{bottom:50%;background:var(--g)}.bar i.n{top:50%;background:var(--neg)}
+.empty{color:var(--t3);padding:8px 0}
+
+/* configuração */
+dialog{margin:auto;width:min(92vw,440px);background:var(--s1);color:var(--t1);border:1px solid var(--line2);border-radius:20px;padding:24px;border-top:3px solid var(--g)}
+dialog::backdrop{background:rgba(0,0,0,.65)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:20px 0 16px}
+.grid2 .wide{grid-column:1/-1}
+.fine{color:var(--t3);font-size:13px;line-height:18px}
+.dlg-actions{display:flex;justify-content:space-between;align-items:center;margin-top:20px}
+.danger{background:none;border:0;color:var(--t3);padding:8px 0}.danger:hover{color:var(--neg)}
+
+.toasts{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);display:grid;gap:8px;width:min(92vw,440px);z-index:20;pointer-events:none}
+.toast{background:var(--s2);border:1px solid var(--line2);border-left:4px solid var(--g);border-radius:12px;padding:14px 16px;font-size:15px;font-weight:500;animation:in .2s var(--ease)}
+@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+@media(max-width:1279px){.body{grid-template-columns:288px minmax(0,1fr) 360px;padding:12px 16px 16px;gap:12px}.top{padding:0 16px}.stat .v{font-size:26px;line-height:32px}.kv dd{font-size:21px}}
+@media(max-width:1023px),(max-height:559px){
+ html,body{height:auto}.app{display:block;height:auto}
+ .top{position:sticky;top:0;z-index:10;background:var(--bg);height:56px}
+ .body{display:flex;flex-direction:column;padding:12px;gap:12px}
+ .col{display:contents}.col-side{overflow:visible}
+ #stats{order:1}#hoje{order:2}#calp{order:3}#grafico-p{order:4;min-height:320px}#tabs{order:5;max-height:600px}
+ .stats{grid-template-columns:1fr 1fr}
+ .cal{grid-template-columns:repeat(10,1fr)}
+}
+@media(max-width:520px){.top{padding:0 12px}.logo{font-size:24px}.chip{padding:0 12px}.cal{grid-template-columns:repeat(6,1fr)}.cal button{height:44px}.hide-sm{display:none}}
+</style>
+</head>
+<body>
+<div class="app">
+ <header class="top">
+  <h1 class="logo">Banca<span>Pro</span></h1>
+  <div class="actions">
+   <button class="chip on" id="btnConfig" type="button">Configurar</button>
+  </div>
+ </header>
+
+ <main class="body">
+  <div class="col col-side">
+   <section class="panel hoje" id="hoje">
+    <div class="between">
+     <h2 class="h">Dia <span id="dNum">1</span> de 30</h2>
+     <div class="steps"><button id="dPrev" type="button" aria-label="Dia anterior">‹</button><button id="dNext" type="button" aria-label="Próximo dia">›</button></div>
+    </div>
+    <dl class="kv">
+     <div><dt>Começa com</dt><dd id="kIni">—</dd></div>
+     <div class="m"><dt>Meta do dia</dt><dd id="kMeta">—</dd></div>
+     <div class="m"><dt>Lucro alvo</dt><dd id="kLucro">—</dd></div>
+     <div class="st"><dt>Banca mínima</dt><dd id="kStop">—</dd></div>
+     <div><dt id="kEntL">Entrada</dt><dd id="kEnt">—</dd></div>
+     <div><dt>Perdas até o stop</dt><dd id="kPerdas">—</dd></div>
+    </dl>
+    <p class="note" id="hojeNote"></p>
+    <label class="lbl" for="iFechou">Quanto fechou o dia</label>
+    <div class="formrow">
+     <div class="field"><span>R$</span><input type="number" inputmode="decimal" step="0.01" min="0" id="iFechou" placeholder="0,00"></div>
+     <button class="btn" id="btnFechar" type="button">Fechar dia</button>
+    </div>
+   </section>
+
+   <section class="panel" id="calp">
+    <div class="between"><h2 class="h">Calendário</h2><div class="dots"><span><b style="background:var(--g)"></b>meta</span><span><b style="background:var(--gold)"></b>abaixo</span><span><b style="background:var(--neg)"></b>perda</span></div></div>
+    <div class="cal" id="cal"></div>
+   </section>
+  </div>
+
+  <div class="col col-main">
+   <section class="stats" id="stats">
+    <div class="stat g"><div class="l">Banca atual</div><div class="v pos" id="sBanca">—</div><div class="s" id="sBancaS"></div></div>
+    <div class="stat"><div class="l">Lucro</div><div class="v" id="sLucro">—</div><div class="s" id="sLucroS"></div></div>
+    <div class="stat y"><div class="l">Meta no dia 30</div><div class="v low" id="sMeta30">—</div><div class="s">projeção teórica</div></div>
+    <div class="stat"><div class="l">Objetivo</div><div class="v" id="sObj">—</div><div class="s" id="sObjS"></div></div>
+   </section>
+
+   <section class="panel chartp" id="grafico-p">
+    <div class="between"><h2 class="h">Curva da banca</h2><div class="legend"><span><i class="d"></i>Projeção</span><span><i></i>Real</span></div></div>
+    <div class="chartwrap"><canvas id="grafico" role="img" aria-label="Curva da banca: projeção e valores reais por dia"></canvas></div>
+   </section>
+  </div>
+
+  <div class="col col-right">
+   <section class="panel" id="tabs">
+    <div class="tabbar" role="tablist">
+     <button role="tab" aria-selected="true" data-tab="tabela" type="button">30 dias</button>
+     <button role="tab" aria-selected="false" data-tab="desemp" type="button">Desempenho</button>
+    </div>
+    <div class="pane" id="paneTabela">
+     <p class="tnote" id="tNote"></p>
+     <table>
+      <thead><tr><th>Dia</th><th>Inicial</th><th>Final</th><th>Stop</th><th>Real</th></tr></thead>
+      <tbody id="tbody"></tbody>
+     </table>
+    </div>
+    <div class="pane perf" id="paneDesemp" hidden>
+     <div class="rows" id="perfRows"></div>
+     <h3 class="h">Resultado por dia</h3>
+     <div class="bars" id="bars" aria-label="Resultado diário em reais"></div>
+    </div>
+   </section>
+  </div>
+ </main>
+</div>
+
+<dialog id="dlg" aria-labelledby="dlgT">
+ <div class="between"><h2 class="h" id="dlgT">Configuração</h2><button class="chip" id="dlgX" type="button">Fechar</button></div>
+ <div class="grid2">
+  <div><label class="lbl" for="iInicial">Banca inicial</label><div class="field"><span>R$</span><input type="number" inputmode="decimal" id="iInicial"></div></div>
+  <div><label class="lbl" for="iObj">Objetivo</label><div class="field"><span>R$</span><input type="number" inputmode="decimal" id="iObj" placeholder="opcional"></div></div>
+  <div><label class="lbl" for="iMeta">Meta diária</label><div class="field"><span>%</span><input type="number" inputmode="decimal" id="iMeta"></div></div>
+  <div><label class="lbl" for="iStop">Stop loss</label><div class="field"><span>%</span><input type="number" inputmode="decimal" id="iStop"></div></div>
+  <div class="wide"><label class="lbl" for="iEntrada">Risco por entrada</label><div class="field"><span>%</span><input type="number" inputmode="decimal" step="0.5" id="iEntrada"></div></div>
+ </div>
+ <p class="fine">Projeção com juros compostos é um cenário, não uma promessa de ganho. Respeite o stop loss.</p>
+ <div class="dlg-actions"><button class="danger" id="btnZerar" type="button">Zerar todos os dados</button><button class="btn" id="dlgOk" type="button">Pronto</button></div>
+</dialog>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+</body>
+</html>

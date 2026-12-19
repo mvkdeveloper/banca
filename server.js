@@ -4,10 +4,11 @@ const fs = require('fs');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-const DATA_DIR = path.join(__dirname, 'data');
+const DATA_DIR = process.env.BANCA_DATA_DIR || path.join(__dirname, 'data');
 const DATA_FILE = path.join(DATA_DIR, 'banca.json');
 
 app.disable('x-powered-by');
+app.use((_req, res, next) => { res.set({ 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY' }); next(); });
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
@@ -100,15 +101,13 @@ app.post('/api/fechamentos', (req, res) => {
   data.config.diaAtual = dia; writeData(data); res.json({ok:true,data});
 });
 
-app.use(express.static(__dirname, { index:false }));
+app.delete('/api/banca', (_req, res) => { const data = defaults(); writeData(data); res.json({ ok:true, data }); });
+
+// Serve só os arquivos públicos. Antes, a pasta inteira (server.js, data/banca.json) ficava exposta.
+const publico = ['app.js', 'manifest.webmanifest', 'icon.svg'];
+publico.forEach(f => app.get('/' + f, (_req, res) => res.sendFile(path.join(__dirname, f))));
 app.get('/health', (_req,res) => res.json({status:'ok',app:'BancaPro'}));
-app.get('*', (_req,res) => {
-  fs.readFile(path.join(__dirname,'index.html'),'utf8',(err,html) => {
-    if (err) return res.status(500).send('Erro ao abrir o painel.');
-    const tag='<script src="/fechamentos.js"></script>';
-    res.type('html').send(html.includes(tag)?html:html.replace('</body>',`${tag}</body>`));
-  });
-});
+app.get('*', (_req, res) => res.sendFile(path.join(__dirname, 'index.html')));
 
 ensureData();
 app.listen(PORT,'0.0.0.0',()=>console.log(`BancaPro rodando na porta ${PORT}`));

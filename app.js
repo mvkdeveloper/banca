@@ -1,0 +1,260 @@
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const ls = {
+    get(k, d) { try { const v = localStorage.getItem('bp_' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+    set(k, v) { try { localStorage.setItem('bp_' + k, JSON.stringify(v)); } catch {} }
+  };
+  const num = id => { const v = parseFloat($(id).value); return Number.isFinite(v) ? v : 0; };
+  const nf = (v, min, max) => v.toLocaleString('pt-BR', { minimumFractionDigits: min, maximumFractionDigits: max });
+  const brl = v => (v < 0 ? '-' : '') + 'R$' + nf(Math.abs(v), 2, 2);
+  const brlCompact = v => Math.abs(v) >= 1e6 ? (v < 0 ? '-' : '') + 'R$' + nf(Math.abs(v) / 1e6, 2, 2) + ' mi' : brl(v);
+  const brlT = v => Math.abs(v) >= 1e6 ? brlCompact(v) : Math.abs(v) >= 1e5 ? (v < 0 ? '-' : '') + 'R$' + nf(Math.abs(v) / 1e3, 0, 0) + ' mil' : brl(v);
+  const pct = v => (v >= 0 ? '+' : '') + nf(v, 1, 1) + '%';
+
+  let S = { config: { bancaInicial: 50, metaDiaria: 50, stopLoss: 60, diaAtual: 1 }, dias: {} };
+  let chart = null;
+  let saveTimer = null;
+
+  const dia = () => Math.min(30, Math.max(1, Math.trunc(S.config.diaAtual) || 1));
+  const fechouDe = d => { const f = S.dias[d]; return f && f.fechou != null ? Number(f.fechou) : null; };
+
+  /* ---------- cálculos ---------- */
+  function projecao() {
+    const m = num('iMeta') / 100, s = num('iStop') / 100;
+    let b = num('iInicial'); const out = [];
+    for (let d = 1; d <= 30; d++) { const fim = b * (1 + m); out.push({ dia: d, ini: b, fim, stop: b * s }); b = fim; }
+    return out;
+  }
+  function fechados() {
+    const m = num('iMeta') / 100, out = [];
+    for (let d = 1; d <= 30; d++) {
+      const fim = fechouDe(d); if (fim == null) continue;
+      const base = d === 1 ? num('iInicial') : fechouDe(d - 1);
+      const lucro = base == null ? null : fim - base;
+      out.push({ dia: d, fim, base, lucro, pct: base ? (lucro / base) * 100 : null, naMeta: base != null && fim >= base * (1 + m) });
+    }
+    return out;
+  }
+  function baseDoDia(d, rows) {
+    if (d === 1) return { valor: num('iInicial'), real: true };
+    const ant = fechouDe(d - 1);
+    return ant != null ? { valor: ant, real: true } : { valor: rows[d - 1].ini, real: false };
+  }
+  function estado(r) { return r.lucro == null ? 'pend' : r.lucro < 0 ? 'loss' : r.naMeta ? 'hit' : 'lowc'; }
+
+  /* ---------- renderização ---------- */
+  function render() {
+    const rows = projecao(), fech = fechados();
+    renderStats(rows, fech); renderHoje(rows, fech); renderCal(fech);
+    renderTabela(rows); renderChart(rows, fech); renderPerf(fech);
+  }
+
+  function renderStats(rows, fech) {
+    const ini = num('iInicial'), m = num('iMeta') / 100;
+    const ult = fech.length ? fech[fech.length - 1] : null;
+    const atual = ult ? ult.fim : ini, lucro = atual - ini, p = ini ? (lucro / ini) * 100 : 0;
+    $('sBanca').textContent = brlCompact(atual);
+    $('sBancaS').textContent = ult ? `real, fechou o dia ${ult.dia}` : 'banca inicial';
+    const l = $('sLucro'); l.textContent = brlCompact(lucro); l.className = 'v ' + (lucro > 0 ? 'pos' : lucro < 0 ? 'neg' : '');
+    $('sLucroS').textContent = `${pct(p)} vs banca inicial`;
+    $('sMeta30').textContent = brlCompact(rows[29].fim);
+    const obj = ls.get('obj', 0);
+    if (obj > 0) {
+      $('sObj').textContent = brlCompact(obj);
+      if (atual >= obj) $('sObjS').textContent = 'alcançado';
+      else if (m > 0 && atual > 0) { const dd = Math.ceil(Math.log(obj / atual) / Math.log(1 + m)); $('sObjS').textContent = `faltam ${brl(obj - atual)}, cerca de ${dd} ${dd === 1 ? 'dia' : 'dias'} na meta`; }
+      else $('sObjS').textContent = `faltam ${brl(obj - atual)}`;
+    } else { $('sObj').textContent = '—'; $('sObjS').textContent = 'defina em Configurar'; }
+  }
+
+  function renderHoje(rows, fech) {
+    const d = dia(), b = baseDoDia(d, rows), m = num('iMeta') / 100, s = num('iStop') / 100, ent = ls.get('entrada', 10);
+    $('dNum').textContent = d;
+    $('kIni').textContent = brl(b.valor);
+    $('kMeta').textContent = brl(b.valor * (1 + m));
+    $('kLucro').textContent = '+' + brl(b.valor * m);
+    $('kStop').textContent = brl(b.valor * (1 - s));
+    $('kEntL').textContent = ent > 0 ? `Entrada de ${nf(ent, 0, 1)}%` : 'Entrada';
+    $('kEnt').textContent = ent > 0 ? brl(b.valor * ent / 100) : '—';
+    $('kPerdas').textContent = ent > 0 && s > 0 ? Math.floor(s * 100 / ent) : '—';
+    const f = fechouDe(d), note = $('hojeNote');
+    if (f != null) { const dif = f - b.valor; note.textContent = `Fechado em ${brl(f)} (${dif >= 0 ? '+' : ''}${brl(dif)}).`; }
+    else if (ent > 25) note.textContent = 'Arriscar mais de 25% por entrada esgota a banca em poucas perdas.';
+    else note.textContent = b.real ? 'Base: fechamento do dia anterior.' : 'Base projetada: o dia anterior ainda não foi fechado.';
+    const inp = $('iFechou'); if (document.activeElement !== inp) inp.value = f != null ? f : '';
+    $('btnFechar').textContent = f != null ? 'Atualizar dia' : 'Fechar dia';
+  }
+
+  function renderCal(fech) {
+    const d = dia(); let h = '';
+    for (let i = 1; i <= 30; i++) {
+      const r = fech.find(x => x.dia === i); const cls = r ? estado(r) : '';
+      const tip = r ? `Dia ${i}: ${brl(r.fim)}${r.pct != null ? ' (' + pct(r.pct) + ')' : ''}` : `Dia ${i}`;
+      h += `<button type="button" data-dia="${i}" class="${cls} ${i === d ? 'sel' : ''}" title="${tip}" aria-label="${tip}">${i}</button>`;
+    }
+    $('cal').innerHTML = h;
+  }
+
+  function renderTabela(rows) {
+    const d = dia();
+    $('tNote').textContent = `Meta de ${nf(num('iMeta'), 0, 1)}% ao dia, stop de ${nf(num('iStop'), 0, 1)}% da banca do dia.`;
+    $('tbody').innerHTML = rows.map(r => {
+      const f = fechouDe(r.dia); let real = '<span style="color:var(--t3)">—</span>';
+      if (f != null) {
+        const base = r.dia === 1 ? num('iInicial') : fechouDe(r.dia - 1);
+        const c = base != null && f < base ? 'neg' : f >= r.fim ? 'pos' : 'low';
+        real = `<span class="${c}">${brl(f)}</span><button class="undo" type="button" data-undo="${r.dia}" aria-label="Desfazer dia ${r.dia}" title="Desfazer fechamento">×</button>`;
+      }
+      return `<tr data-dia="${r.dia}" class="${r.dia === d ? 'cur' : ''}"><td>${r.dia}</td><td>${brlT(r.ini)}</td><td class="fim">${brlT(r.fim)}</td><td>${brlT(r.stop)}</td><td>${real}</td></tr>`;
+    }).join('');
+    const cur = $('tbody').querySelector('tr.cur');
+    if (cur && $('paneTabela').scrollHeight > $('paneTabela').clientHeight) {
+      const p = $('paneTabela'), top = cur.offsetTop, bottom = top + cur.offsetHeight;
+      if (top < p.scrollTop + 40 || bottom > p.scrollTop + p.clientHeight) p.scrollTop = Math.max(0, top - 80);
+    }
+  }
+
+  const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const eixo = v => {
+    if (v >= 1e6) return nf(v / 1e6, 0, 1) + ' mi';
+    if (v >= 1e3) return nf(v / 1e3, 0, 1) + ' mil';
+    return nf(v, 0, 2);
+  };
+  function renderChart(rows, fech) {
+    if (typeof Chart === 'undefined') return;
+    const proj = rows.map(r => +r.fim.toFixed(2)), real = Array(30).fill(null);
+    fech.forEach(f => { real[f.dia - 1] = f.fim; });
+    const log = num('iInicial') > 0 && fech.every(f => f.fim > 0);
+    const acc = cssVar('--g'), gold = cssVar('--gold'), t3 = cssVar('--t3'), line = cssVar('--line');
+    const ds = [
+      { label: 'Projeção', data: proj, borderColor: gold, borderDash: [5, 4], borderWidth: 2, pointRadius: 0, tension: .3 },
+      { label: 'Real', data: real, borderColor: acc, backgroundColor: acc, borderWidth: 3, pointRadius: 4, pointHoverRadius: 6, spanGaps: true, tension: .2 }
+    ];
+    const ticks = { color: t3, font: { family: "'Barlow'", size: 13 } };
+    const yTicks = { ...ticks, maxTicksLimit: 6, callback(v) {
+      if (log) { const e = Math.pow(10, Math.floor(Math.log10(v))), m = Math.round(v / e); if (![1, 2, 5].includes(m)) return ''; }
+      return eixo(v);
+    } };
+    if (!chart) {
+      chart = new Chart($('grafico'), {
+        type: 'line', data: { labels: rows.map(r => 'D' + r.dia), datasets: ds },
+        options: {
+          responsive: true, maintainAspectRatio: false, animation: { duration: 200 },
+          interaction: { mode: 'index', intersect: false },
+          plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => c.raw == null ? null : `${c.dataset.label}: ${brl(c.raw)}` } } },
+          scales: { x: { ticks: { ...ticks, maxTicksLimit: 10 }, grid: { display: false }, border: { color: line } }, y: { type: log ? 'logarithmic' : 'linear', ticks: yTicks, grid: { color: line }, border: { display: false } } }
+        }
+      });
+    } else {
+      chart.data.datasets = ds;
+      const y = chart.options.scales.y; y.type = log ? 'logarithmic' : 'linear'; y.ticks = yTicks; y.grid.color = line;
+      chart.options.scales.x.ticks.color = t3; chart.options.scales.x.border.color = line;
+      chart.update('none');
+    }
+  }
+
+  function renderPerf(fech) {
+    const r = fech.filter(x => x.lucro != null), box = $('perfRows'), bars = $('bars');
+    if (!r.length) { box.innerHTML = '<p class="empty">Feche o primeiro dia para ver o desempenho.</p>'; bars.innerHTML = ''; return; }
+    const na = r.filter(x => x.naMeta).length;
+    const bom = r.reduce((a, x) => x.pct > a.pct ? x : a), ruim = r.reduce((a, x) => x.pct < a.pct ? x : a);
+    let pico = num('iInicial'), dd = 0; r.forEach(x => { pico = Math.max(pico, x.fim); if (pico > 0) dd = Math.max(dd, (pico - x.fim) / pico * 100); });
+    let seq = 0; for (let i = r.length - 1; i >= 0 && r[i].lucro >= 0; i--) seq++;
+    const row = (l, v) => `<div><span>${l}</span><b>${v}</b></div>`;
+    box.innerHTML = row('Dias fechados', `${fech.length} de 30`) + row('Bateu a meta', `${na} de ${r.length} (${Math.round(na / r.length * 100)}%)`) +
+      row('Melhor dia', `${bom.dia}, ${pct(bom.pct)}`) + row('Pior dia', `${ruim.dia}, ${pct(ruim.pct)}`) +
+      row('Maior queda', dd ? '-' + nf(dd, 1, 1) + '%' : '0%') + row('Sequência', seq ? `${seq} ${seq === 1 ? 'dia' : 'dias'} sem perda` : 'em perda');
+    const max = Math.max(...r.map(x => Math.abs(x.lucro)), 0.01), by = {}; r.forEach(x => by[x.dia] = x);
+    let h = ''; for (let i = 1; i <= 30; i++) {
+      const x = by[i]; if (!x) { h += '<div class="bar"></div>'; continue; }
+      const hh = Math.max(2, Math.abs(x.lucro) / max * 50);
+      h += `<div class="bar" title="Dia ${i}: ${brl(x.lucro)}"><i class="${x.lucro >= 0 ? 'p' : 'n'}" style="height:${hh}%"></i></div>`;
+    }
+    bars.innerHTML = h;
+  }
+
+  /* ---------- ações ---------- */
+  function toast(msg) {
+    const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; $('toasts').appendChild(t);
+    setTimeout(() => { t.style.transition = 'opacity .3s'; t.style.opacity = '0'; setTimeout(() => t.remove(), 300); }, 4500);
+  }
+  async function api(method, url, body) {
+    const r = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+    const out = await r.json().catch(() => ({})); if (!r.ok) throw new Error(out.erro || 'Erro'); return out;
+  }
+  function saveConfig(now) {
+    clearTimeout(saveTimer);
+    const run = () => api('PUT', '/api/banca/config', { bancaInicial: num('iInicial'), metaDiaria: num('iMeta'), stopLoss: num('iStop'), diaAtual: dia() }).catch(() => toast('Não foi possível salvar a configuração.'));
+    if (now) return run(); saveTimer = setTimeout(run, 400);
+  }
+  function setDia(d) { S.config.diaAtual = Math.min(30, Math.max(1, d)); $('iFechou').value = ''; render(); saveConfig(); }
+
+  async function fechar() {
+    const v = parseFloat($('iFechou').value), d = dia();
+    if (!Number.isFinite(v) || v < 0) { toast('Digite quanto a banca fechou.'); $('iFechou').focus(); return; }
+    try {
+      const out = await api('PUT', '/api/banca/dias/' + d, { fechou: v });
+      S = out.data; S.config.diaAtual = Math.min(30, d + 1);
+      await saveConfig(true); $('iFechou').value = ''; render(); avisar(d, v);
+    } catch (e) { toast('Não foi possível salvar o fechamento.'); }
+  }
+  function avisar(d, v) {
+    const r = fechados().find(x => x.dia === d); if (!r || r.lucro == null) return;
+    const stop = num('iStop') / 100;
+    if (r.base && v <= r.base * (1 - stop)) toast(`Stop loss atingido no dia ${d} (${pct(r.pct)}). Pare por hoje.`);
+    else if (r.naMeta) toast(`Meta do dia ${d} batida: ${brl(r.lucro)} (${pct(r.pct)}). Considere parar por hoje.`);
+    else if (r.lucro < 0) toast(`Dia ${d} no negativo: ${brl(r.lucro)} (${pct(r.pct)}).`);
+    else toast(`Dia ${d} fechado: ${brl(r.lucro)}, abaixo da meta.`);
+  }
+  async function desfazer(d) {
+    if (!confirm(`Desfazer o fechamento do dia ${d}?`)) return;
+    try { const out = await api('DELETE', '/api/banca/dias/' + d); S = out.data; S.config.diaAtual = d; await saveConfig(true); render(); toast(`Dia ${d} reaberto.`); }
+    catch { toast('Não foi possível desfazer.'); }
+  }
+  async function zerar() {
+    if (!confirm('Apagar TODOS os fechamentos e voltar a configuração ao padrão? Isso não pode ser desfeito.')) return;
+    try { const out = await api('DELETE', '/api/banca'); S = out.data; ['obj', 'entrada'].forEach(k => localStorage.removeItem('bp_' + k)); preencher(); render(); toast('Dados zerados.'); }
+    catch { toast('Não foi possível zerar.'); }
+  }
+  function aba(nome) {
+    document.querySelectorAll('.tabbar button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === nome)));
+    $('paneTabela').hidden = nome !== 'tabela'; $('paneDesemp').hidden = nome !== 'desemp';
+  }
+
+  function preencher() {
+    const c = S.config;
+    $('iInicial').value = c.bancaInicial; $('iMeta').value = c.metaDiaria; $('iStop').value = c.stopLoss;
+    $('iObj').value = ls.get('obj', 0) || ''; $('iEntrada').value = ls.get('entrada', 10);
+  }
+
+  /* ---------- eventos ---------- */
+  ['iInicial', 'iMeta', 'iStop'].forEach(id => $(id).addEventListener('input', () => { render(); saveConfig(); }));
+  $('iObj').addEventListener('input', () => { ls.set('obj', num('iObj')); render(); });
+  $('iEntrada').addEventListener('input', () => { ls.set('entrada', num('iEntrada')); render(); });
+  $('btnFechar').addEventListener('click', fechar);
+  $('iFechou').addEventListener('keydown', e => { if (e.key === 'Enter') fechar(); });
+  $('dPrev').addEventListener('click', () => setDia(dia() - 1));
+  $('dNext').addEventListener('click', () => setDia(dia() + 1));
+  $('cal').addEventListener('click', e => { const b = e.target.closest('[data-dia]'); if (b) setDia(+b.dataset.dia); });
+  $('tbody').addEventListener('click', e => {
+    const u = e.target.closest('[data-undo]'); if (u) { e.stopPropagation(); desfazer(+u.dataset.undo); return; }
+    const tr = e.target.closest('tr'); if (tr) setDia(+tr.dataset.dia);
+  });
+  document.querySelectorAll('.tabbar button').forEach(b => b.addEventListener('click', () => aba(b.dataset.tab)));
+  $('btnZerar').addEventListener('click', zerar);
+  const dlg = $('dlg');
+  $('btnConfig').addEventListener('click', () => dlg.showModal());
+  $('dlgX').addEventListener('click', () => dlg.close());
+  $('dlgOk').addEventListener('click', () => dlg.close());
+  dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+  document.addEventListener('keydown', e => { if (e.key === '/' && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); $('iFechou').focus(); } });
+
+  async function iniciar() {
+    try { const d = await (await fetch('/api/banca')).json(); if (d && d.config) S = { config: d.config, dias: d.dias || {} }; }
+    catch { toast('Não foi possível carregar os dados salvos.'); }
+    preencher(); render();
+    if (typeof Chart === 'undefined') window.addEventListener('load', render);
+  }
+  iniciar();
+})();
