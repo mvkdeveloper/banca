@@ -23,7 +23,8 @@
   function projecao() {
     const m = num('iMeta') / 100, s = num('iStop') / 100;
     let b = num('iInicial'); const out = [];
-    for (let d = 1; d <= 30; d++) { const fim = b * (1 + m); out.push({ dia: d, ini: b, fim, stop: b * s }); b = fim; }
+    // a projeção parte do que você realmente fechou: depois de um dia fechado, o dia seguinte começa nesse valor
+    for (let d = 1; d <= 30; d++) { const fim = b * (1 + m); out.push({ dia: d, ini: b, fim, stop: b * s }); const real = fechouDe(d); b = real != null ? real : fim; }
     return out;
   }
   function fechados() {
