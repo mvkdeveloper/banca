@@ -180,7 +180,41 @@
     const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; $('toasts').appendChild(t);
     setTimeout(() => { t.style.transition = 'opacity .3s'; t.style.opacity = '0'; setTimeout(() => t.remove(), 300); }, 4500);
   }
+  /* Site publicado (Vercel): o servidor não grava arquivo, então os dados ficam neste navegador (localStorage).
+     No computador (localhost) continua tudo no servidor, que a extensão lê. */
+  const SO_NAVEGADOR = !/^(localhost|127\.0\.0\.1|\[::1\]|(10|192\.168)\.[\d.]+|172\.(1[6-9]|2\d|3[01])\.[\d.]+)$/.test(location.hostname);
+  const CHAVE = 'bp_dados';
+  const padrao = () => ({ config: { bancaInicial: 50, metaDiaria: 50, stopLoss: 60, diaAtual: 1 }, dias: {}, atualizadoEm: null });
+  const numOr = (v, f) => { const x = Number(v); return Number.isFinite(x) ? x : f; };
+  function apiLocal(method, url, body) {
+    let data; try { data = JSON.parse(localStorage.getItem(CHAVE)); } catch { data = null; }
+    if (!data || !data.config) data = padrao();
+    data.dias = data.dias || {};
+    const salvar = () => { data.atualizadoEm = new Date().toISOString(); localStorage.setItem(CHAVE, JSON.stringify(data)); return { ok: true, data }; };
+    const m = url.match(/^\/api\/banca(?:\/(config)|\/dias\/(\d+))?$/);
+    if (!m) throw new Error('Erro');
+    if (method === 'DELETE' && !m[1] && !m[2]) { data = padrao(); return salvar(); }
+    if (m[1] && method === 'PUT') {
+      const c = data.config, b = body || {};
+      data.config = { bancaInicial: Math.max(0, numOr(b.bancaInicial, c.bancaInicial)), metaDiaria: numOr(b.metaDiaria, c.metaDiaria), stopLoss: Math.max(0, numOr(b.stopLoss, c.stopLoss)), diaAtual: Math.min(30, Math.max(1, Math.trunc(numOr(b.diaAtual, c.diaAtual)))) };
+      return salvar();
+    }
+    if (m[2]) {
+      const d = Number(m[2]);
+      if (method === 'DELETE') { delete data.dias[String(d)]; return salvar(); }
+      if (method === 'PUT') {
+        const fechou = Number(body && body.fechou);
+        if (!Number.isInteger(d) || d < 1 || d > 30 || !Number.isFinite(fechou) || fechou < 0) throw new Error('Dia ou valor de fechamento inválido.');
+        const ini = d === 1 ? data.config.bancaInicial : (data.dias[String(d - 1)] && data.dias[String(d - 1)].fechou != null ? data.dias[String(d - 1)].fechou : null);
+        data.dias[String(d)] = { ...(data.dias[String(d)] || {}), fechou: Math.round(fechou * 100) / 100, bancaInicialReal: ini, lucroReal: ini == null ? null : Math.round((fechou - ini) * 100) / 100, atualizadoEm: new Date().toISOString() };
+        data.config.diaAtual = d;
+        return salvar();
+      }
+    }
+    throw new Error('Erro');
+  }
   async function api(method, url, body) {
+    if (SO_NAVEGADOR) return apiLocal(method, url, body);
     const r = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
     const out = await r.json().catch(() => ({})); if (!r.ok) throw new Error(out.erro || 'Erro'); return out;
   }
@@ -252,8 +286,15 @@
   document.addEventListener('keydown', e => { if (e.key === '/' && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); $('iFechou').focus(); } });
 
   async function iniciar() {
-    try { const d = await (await fetch('/api/banca')).json(); if (d && d.config) S = { config: d.config, dias: d.dias || {} }; }
-    catch { toast('Não foi possível carregar os dados salvos.'); }
+    try {
+      let d = null;
+      if (SO_NAVEGADOR) { try { d = JSON.parse(localStorage.getItem(CHAVE)); } catch { d = null; } }
+      if (!d || !d.config) {
+        d = await (await fetch('/api/banca')).json();
+        if (SO_NAVEGADOR && d && d.config) localStorage.setItem(CHAVE, JSON.stringify(d)); // primeira visita: parte dos dados iniciais do servidor
+      }
+      if (d && d.config) S = { config: d.config, dias: d.dias || {} };
+    } catch { toast('Não foi possível carregar os dados salvos.'); }
     preencher(); render();
     if (typeof Chart === 'undefined') window.addEventListener('load', render);
   }
